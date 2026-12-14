@@ -5,7 +5,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-const TIMEOUT = 900;
+const TIMEOUT = 10;
 
 // Semak sama ada pengguna sudah login
 if (empty($_SESSION['user'])) {
