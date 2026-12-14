@@ -1,38 +1,39 @@
 <?php
-declare(strict_types=1);
+use function Dfp40443\load_users;
 
-require_once 'helpers.php';
-
-session_start();
+require_once __DIR__ . '/session_guard.php';
+require_once __DIR__ . '/helpers.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: login.php');
     exit;
 }
 
-$users = \Dfp40443\load_users(__DIR__ . '/users.php');
+// Validasi input pada pelayan
+$email = (string) filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
+$password = (string) filter_input(INPUT_POST, 'password');
 
-$email = strtolower(trim($_POST['email'] ?? ''));
-$password = $_POST['password'] ?? '';
+try {
+    $users = load_users(__DIR__ . '/users.php');
+} catch (\RuntimeException $ex) {
+    // Butiran untuk pembangun sahaja
+    error_log($ex->getMessage());
+    header('Location: login.php?error=system');
+    exit;
+}
 
-if (
-    isset($users[$email]) &&
-    password_verify($password, $users[$email]['password_hash'])
-) {
+$user = $users[$email] ?? null;
+
+if ($user && password_verify($password, $user['hash'])) {
     session_regenerate_id(true);
 
-    $_SESSION['user'] = [
-        'email' => $email,
-        'name' => $users[$email]['name']
-    ];
-
+    $_SESSION['authenticated'] = true;
+    $_SESSION['name'] = $user['name'];
     $_SESSION['last_activity'] = time();
 
     header('Location: dashboard.php');
     exit;
 }
 
-$_SESSION['login_error'] = 'Email atau password tidak betul.';
-
-header('Location: login.php?error=1');
+header('Location: login.php?error=invalid');
 exit;

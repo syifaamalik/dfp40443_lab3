@@ -1,28 +1,37 @@
 <?php
-declare(strict_types=1);
+const TIMEOUT = 900;   // 15 minit, dalam saat
+date_default_timezone_set('Asia/Kuala_Lumpur');
 
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
+// Kuki sesi yang selamat
+session_set_cookie_params([
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure'   => !empty($_SERVER['HTTPS']),
+]);
 
-const TIMEOUT = 900;
+session_start();
 
-// Semak sama ada pengguna sudah login
-if (empty($_SESSION['user'])) {
-    header('Location: login.php');
-    exit;
-}
-
-// Semak tamat masa sesi
-if (isset($_SESSION['last_activity']) &&
-    (time() - $_SESSION['last_activity']) > TIMEOUT) {
-
+/** Tamatkan sesi sepenuhnya */
+function end_session(): void
+{
     session_unset();
+    setcookie(session_name(), '', time() - 3600, '/');
     session_destroy();
-
-    header('Location: login.php?expired=1');
-    exit;
 }
 
-// Kemas kini masa aktiviti terakhir
-$_SESSION['last_activity'] = time();
+/** Benarkan pengguna yang telah log masuk sahaja */
+function require_login(): void
+{
+    if (($_SESSION['authenticated'] ?? false) !== true) {
+        header('Location: login.php?error=login');
+        exit;
+    }
+
+    if (time() - $_SESSION['last_activity'] > TIMEOUT) {
+        end_session();
+        header('Location: login.php?error=timeout');
+        exit;
+    }
+
+    $_SESSION['last_activity'] = time();
+}

@@ -1,28 +1,29 @@
 <?php
-declare(strict_types=1);
+use function Dfp40443\e;
 
-require_once 'helpers.php';
-require 'session_guard.php';
+require_once __DIR__ . '/session_guard.php';
+require_once __DIR__ . '/helpers.php';
 
-$title = 'Dashboard';
-require 'header.php';
+require_login();
+
+// Baca kuki lama, kemudian simpan masa baharu (30 hari)
+$last_visit = (string) filter_input(INPUT_COOKIE, 'last_visit');
+
+setcookie('last_visit', date('d/m/Y H:i'), [
+    'expires' => time() + 60 * 60 * 24 * 30,
+    'path'     => '/',
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+
+$title = 'Papan Pemuka';
+require __DIR__ . '/header.php';
 ?>
 
-<h3 class="mb-4">Dashboard</h3>
+<h1 class="h3">Selamat datang, <?= e($_SESSION['name']) ?></h1>
 
-<div class="alert alert-success">
-    Log masuk berjaya!
-</div>
+<p>Lawatan terakhir: <?= $last_visit !== '' ? e($last_visit) : 'lawatan pertama' ?></p>
 
-<p>
-    Selamat datang,
-    <strong><?= \Dfp40443\e($_SESSION['user']['name']) ?></strong>
-</p>
+<a href="logout.php" class="btn btn-outline-danger">Log Keluar</a>
 
-<p>Email: <?= \Dfp40443\e($_SESSION['user']['email']) ?></p>
-
-<a href="logout.php" class="btn btn-danger w-100">
-    Log Keluar
-</a>
-
-<?php require 'footer.php'; ?>
+<?php require __DIR__ . '/footer.php'; ?>
